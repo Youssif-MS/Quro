@@ -280,11 +280,6 @@ appRoot.innerHTML = `
         </button>
 
         <button type="button" id="btn-vscode-tabs" class="icon-btn" aria-label="Toggle VS Code-style tabs" title="Act like VS Code" aria-pressed="false">${icons.vscode(18)}</button>
-        <button type="button" id="btn-install" class="install-btn" aria-label="Install Quro" title="Install Quro" hidden>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 17v3h14v-3"/></svg>
-          <span>Install</span>
-        </button>
-
         <button
           type="button"
           id="btn-theme"
@@ -1610,66 +1605,6 @@ window.addEventListener('beforeunload', () => {
   runner.dispose();
 });
 
-
-// ============================================================================
-// PWA Installation
-// ============================================================================
-let deferredInstallPrompt = null;
-const installButton = document.getElementById('btn-install');
-const isIOSDevice = /iphone|ipad|ipod/i.test(navigator.userAgent);
-
-function isAppInstalled() {
-  return window.matchMedia('(display-mode: standalone)').matches ||
-    window.navigator.standalone === true;
-}
-
-if (installButton) {
-  // Keep the install action available in browsers that do not support
-  // beforeinstallprompt (for example Firefox and some mobile browsers).
-  installButton.hidden = isAppInstalled();
-
-  window.addEventListener('beforeinstallprompt', (event) => {
-    event.preventDefault();
-    deferredInstallPrompt = event;
-    installButton.hidden = false;
-  });
-
-  window.addEventListener('appinstalled', () => {
-    deferredInstallPrompt = null;
-    installButton.hidden = true;
-    showToast('Quro installed successfully');
-  });
-
-  installButton.addEventListener('click', async () => {
-    if (deferredInstallPrompt) {
-      deferredInstallPrompt.prompt();
-      const choice = await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      if (choice?.outcome === 'accepted') {
-        installButton.hidden = true;
-      }
-      return;
-    }
-
-    if (isIOSDevice) {
-      showToast('To install Quro: tap Share, then “Add to Home Screen”.');
-      return;
-    }
-
-    showToast('To install Quro, open your browser menu and choose “Install app” or “Add to Home Screen”, if available.');
-  });
-}
-
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  window.addEventListener('load', () => {
-    const manifestUrl = document.querySelector('link[rel="manifest"]')?.href;
-    if (!manifestUrl) return;
-    const serviceWorkerUrl = new URL('sw.js', manifestUrl);
-    const serviceWorkerScope = new URL('./', manifestUrl).pathname;
-    navigator.serviceWorker.register(serviceWorkerUrl, { scope: serviceWorkerScope })
-      .catch((error) => console.warn('Quro offline support could not be enabled:', error));
-  });
-}
 
 // ============================================================================
 // Initial Paint
