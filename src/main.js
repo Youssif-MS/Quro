@@ -574,6 +574,16 @@ function streamPrefix(stream) {
   }
 }
 
+function createConsoleRunButton() {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn-run console-run-again';
+  button.style.marginTop = '12px';
+  button.innerHTML = `${icons.play(13)}<span>Run again</span>`;
+  button.addEventListener('click', () => els.btnRun.click());
+  return button;
+}
+
 function renderConsole() {
   const body = els.consoleBody;
   body.classList.toggle('is-wrapped', state.consoleWrap);
@@ -606,6 +616,7 @@ function renderConsole() {
           state.language === 'python' ? '<code>print()</code>' : '<code>console.log()</code>'
         } to write output to the console.</p>
       `;
+      empty.appendChild(createConsoleRunButton());
     } else {
       empty.innerHTML = `
         <div class="console-empty-icon">${icons.terminal(20)}</div>
@@ -669,6 +680,11 @@ function renderConsole() {
     };
     summary.textContent = labels[state.execStatus.state];
     body.appendChild(summary);
+  }
+
+  // Keep a rerun action available even after console output is present.
+  if (!runner.isRunning) {
+    body.appendChild(createConsoleRunButton());
   }
 
   body.scrollTop = body.scrollHeight;
