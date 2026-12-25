@@ -13,6 +13,18 @@
   let pyodide = null;
   let pyodidePromise = null;
 
+  // Prefer the browser's persistent HTTP cache for Pyodide assets.
+  // This lets repeat visits reuse cached CDN files instead of downloading
+  // the WebAssembly runtime and standard library again.
+  const nativeFetch = self.fetch.bind(self);
+  self.fetch = (input, init = {}) => {
+    const url = typeof input === 'string' ? input : input?.url;
+    if (typeof url === 'string' && url.startsWith(PYODIDE_CDN)) {
+      return nativeFetch(input, { ...init, cache: 'force-cache' });
+    }
+    return nativeFetch(input, init);
+  };
+
   async function ensurePyodide() {
     if (pyodide) return pyodide;
     if (pyodidePromise) return pyodidePromise;
