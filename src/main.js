@@ -858,8 +858,8 @@ function updateLanguageUI() {
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-selected', String(active));
   });
-  els.activeFilename.hidden = isWeb;
-  els.webFileTabs.hidden = !isWeb;
+  els.activeFilename.hidden = isWeb || state.vscodeTabs;
+  els.webFileTabs.hidden = !isWeb || state.vscodeTabs;
 
   els.webFileTabBtns.forEach((btn) => {
     const active = btn.dataset.webTab === state.webTab;
