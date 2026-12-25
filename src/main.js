@@ -1322,6 +1322,10 @@ els.resizer.addEventListener('keydown', (e) => {
 
 // Global keyboard shortcuts
 window.addEventListener('keydown', (e) => {
+  // CodeMirror's own keymap already handles editor shortcuts and prevents
+  // their default action. Avoid running the same shortcut a second time here.
+  if (e.defaultPrevented) return;
+
   const mod = e.metaKey || e.ctrlKey;
 
   if (e.key === 'Escape') {
