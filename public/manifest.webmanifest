@@ -12,6 +12,12 @@
   "icons": [
     {
       "src": "./quro-pwa.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./quro-pwa.svg",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any"
