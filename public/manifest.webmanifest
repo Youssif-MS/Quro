@@ -11,20 +11,15 @@
   "theme_color": "#0d1117",
   "icons": [
     {
-      "src": "./quro-pwa-icon.svg",
-      "type": "image/svg+xml",
-      "sizes": "192x192",
-      "purpose": "any"
-    },
-    {
-      "src": "./quro-pwa-icon.svg",
-      "type": "image/svg+xml",
-      "sizes": "512x512",
-      "purpose": "any"
-    },
-    {
       "src": "./assets/aistudio/Neon_Q_Coding_Orbit_Logo_61341960.png",
       "type": "image/png",
+      "sizes": "1254x1254",
+      "purpose": "any"
+    },
+    {
+      "src": "./quro-pwa-icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
       "purpose": "any"
     }
   ]
