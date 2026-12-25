@@ -178,6 +178,7 @@ The production site can also be hosted on Cloudflare Pages using the GitHub repo
 - Root directory: `/`
 
 Every new commit pushed to `main` triggers a production deployment.
+Build watch paths include `*`, so changes anywhere in the repository are eligible to trigger a build.
 
 ---
 
