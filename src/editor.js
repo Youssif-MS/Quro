@@ -66,7 +66,7 @@ export class CodeEditorManager {
     // Pre-initialize the other language state so switching is instant
     for (const [lang, code] of Object.entries(options.initialCodeByLang)) {
       if (!this.states[lang]) {
-        this.states[lang] = this._createState(lang, code);
+        this.states[lang] = this._createState(lang, code, options.languageByKey?.[lang] || lang);
       }
     }
 
@@ -99,7 +99,7 @@ export class CodeEditorManager {
     });
   }
 
-  _createState(language, doc) {
+  _createState(language, doc, languageMode = language) {
     const customKeymap = keymap.of([
       {
         key: 'Mod-Enter',
@@ -162,7 +162,7 @@ export class CodeEditorManager {
           ...completionKeymap,
           indentWithTab,
         ]),
-        this.compartments.language.of(this._languageExtension(language)),
+        this.compartments.language.of(this._languageExtension(languageMode)),
         this.compartments.theme.of(getThemeExtension(this.settings.editorTheme)),
         this.compartments.tabSize.of([
           EditorState.tabSize.of(this.settings.tabSize),
@@ -185,14 +185,14 @@ export class CodeEditorManager {
     this.onCursorChange(line.number, col);
   }
 
-  setLanguage(language) {
+  setLanguage(language, languageMode = language) {
     if (language === this.currentLanguage) return;
 
     // Save current editor state (code, selection, history)
     this.states[this.currentLanguage] = this.view.state;
     this.currentLanguage = language;
 
-    const nextState = this.states[language] || this._createState(language, '');
+    const nextState = this.states[language] || this._createState(language, '', languageMode);
     this.view.setState(nextState);
 
     // Ensure latest shared settings are applied to the restored state.
