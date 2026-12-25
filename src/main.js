@@ -17,6 +17,66 @@ import { buildPreviewDocument } from './htmlPreview.js';
 // ============================================================================
 const VALID_THEMES = new Set(EDITOR_THEMES.map((t) => t.id));
 const VALID_TIMEOUTS = new Set([2000, 5000, 10000, 30000]);
+const WORKSPACE_FILES_KEY = 'quro_workspace_files_v1';
+const WORKSPACE_OPEN_KEY = 'quro_workspace_open_v1';
+const WORKSPACE_ACTIVE_KEY = 'quro_workspace_active_v1';
+const WORKSPACE_CODE_PREFIX = 'quro_file_code_v1_';
+const FILE_TYPES = {
+  js: { type: 'javascript', mime: 'text/javascript', badge: () => icons.jsBadge() },
+  mjs: { type: 'javascript', mime: 'text/javascript', badge: () => icons.jsBadge() },
+  cjs: { type: 'javascript', mime: 'text/javascript', badge: () => icons.jsBadge() },
+  py: { type: 'python', mime: 'text/x-python', badge: () => icons.pyBadge() },
+  html: { type: 'html', mime: 'text/html', badge: () => icons.htmlBadge() },
+  htm: { type: 'html', mime: 'text/html', badge: () => icons.htmlBadge() },
+  css: { type: 'css', mime: 'text/css', badge: () => '<span class="lang-mark lang-mark-css" aria-hidden="true">#</span>' },
+};
+function defaultWorkspaceFiles() {
+  return [
+    { id: 'javascript', name: 'main.js', type: 'javascript' },
+    { id: 'python', name: 'main.py', type: 'python' },
+    { id: 'html', name: 'index.html', type: 'html' },
+    { id: 'css', name: 'styles.css', type: 'css' },
+  ];
+}
+function loadWorkspaceFiles() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(WORKSPACE_FILES_KEY) || 'null');
+    if (!Array.isArray(saved)) return defaultWorkspaceFiles();
+    const valid = saved.filter((file) =>
+      file && typeof file.id === 'string' && typeof file.name === 'string' &&
+      ['javascript', 'python', 'html', 'css'].includes(file.type)
+    );
+    return valid.length ? valid : defaultWorkspaceFiles();
+  } catch { return defaultWorkspaceFiles(); }
+}
+function loadOpenFiles() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(WORKSPACE_OPEN_KEY) || 'null');
+    if (Array.isArray(saved)) {
+      const valid = saved.filter((id) => state.files.some((file) => file.id === id));
+      if (valid.length) return valid;
+    }
+  } catch {}
+  return ['javascript', 'python', 'html', 'css'].filter((id) => state.files.some((file) => file.id === id));
+}
+function saveWorkspaceFiles() {
+  try {
+    localStorage.setItem(WORKSPACE_FILES_KEY, JSON.stringify(state.files));
+    localStorage.setItem(WORKSPACE_OPEN_KEY, JSON.stringify(state.vscodeOpenFiles));
+    localStorage.setItem(WORKSPACE_ACTIVE_KEY, state.activeVscodeFileId);
+  } catch {}
+}
+function fileExtension(name) { return name.split('.').pop().toLowerCase(); }
+function fileTypeForName(name) { return FILE_TYPES[fileExtension(name)] || null; }
+function fileStarter() { return ''; }
+function loadWorkspaceCode(file) {
+  try {
+    const saved = localStorage.getItem(WORKSPACE_CODE_PREFIX + file.id);
+    if (saved !== null) return saved;
+    if (['javascript', 'python', 'html', 'css'].includes(file.id)) return loadSavedCode(file.id);
+  } catch {}
+  return fileStarter();
+}
 
 function loadSettings() {
   try {
@@ -122,15 +182,29 @@ const state = {
   resetTimer: null,
   isSettingsOpen: false,
   vscodeTabs: false,
-  vscodeOpenFiles: ['javascript', 'python', 'html', 'css'],
+  files: loadWorkspaceFiles(),
+  vscodeOpenFiles: [],
+  activeVscodeFileId: 'javascript',
 };
 
 function activeBufferKey() {
+  if (state.vscodeTabs) return state.activeVscodeFileId;
   return state.language === 'html' ? state.webTab : state.language;
 }
 
 function activeFileMeta() {
+  if (state.vscodeTabs) {
+    const file = state.files.find((item) => item.id === state.activeVscodeFileId);
+    if (file) {
+      const known = FILE_TYPES[fileExtension(file.name)];
+      return { filename: file.name, mime: known?.mime || 'text/plain', starterCode: '' };
+    }
+  }
   return state.language === 'html' ? WEB_FILES[state.webTab] : LANGUAGES[state.language];
+}
+
+function activeWorkspaceFile() {
+  return state.files.find((file) => file.id === state.activeVscodeFileId) || null;
 }
 
 // Apply initial theme before DOM render
@@ -763,8 +837,10 @@ function scheduleSave(lang, code) {
 
 let previewTimer = null;
 function renderHtmlPreview({ switchMobile = false } = {}) {
-  const htmlCode = editor.getCode('html');
-  const cssCode = editor.getCode('css');
+  const htmlFile = state.files.find((file) => file.type === 'html');
+  const cssFile = state.files.find((file) => file.type === 'css');
+  const htmlCode = state.vscodeTabs && htmlFile ? editor.getCode(htmlFile.id) : editor.getCode('html');
+  const cssCode = state.vscodeTabs && cssFile ? editor.getCode(cssFile.id) : editor.getCode('css');
   els.previewFrame.srcdoc = buildPreviewDocument(htmlCode, cssCode);
 
   if (els.previewStatus) {
@@ -794,18 +870,27 @@ const editor = new CodeEditorManager(els.editorMount, {
     python: loadSavedCode('python'),
     html: loadSavedCode('html'),
     css: loadSavedCode('css'),
+    ...Object.fromEntries(state.files.map((file) => [file.id, loadWorkspaceCode(file)])),
   },
+  languageByKey: Object.fromEntries(state.files.map((file) => [file.id, file.type])),
   settings: state.settings,
   onRun: () => handleRunOrStop(),
   onClear: () => handleClearConsole(),
   onDownload: () => handleDownload(),
   onChange: (lang, code) => {
     if (state.settings.autoSave) {
-      scheduleSave(lang, code);
+      if (state.vscodeTabs) {
+        clearTimeout(autoSaveTimer);
+        autoSaveTimer = setTimeout(() => {
+          try { localStorage.setItem(WORKSPACE_CODE_PREFIX + lang, code); } catch {}
+          if (els.saveIndicator) {
+            els.saveIndicator.textContent = 'Saved';
+            els.saveIndicator.classList.remove('is-dirty');
+          }
+        }, 350);
+      } else scheduleSave(lang, code);
     }
-    if (state.language === 'html' && (lang === 'html' || lang === 'css') && state.previewAuto) {
-      schedulePreview();
-    }
+    if (state.language === 'html' && state.previewAuto) schedulePreview();
   },
   onCursorChange: (line, col) => {
     els.cursorPos.textContent = `Ln ${line}, Col ${col}`;
@@ -847,51 +932,44 @@ function updateLanguageUI() {
   els.btnVscodeTabs.setAttribute('aria-pressed', String(state.vscodeTabs));
   els.langBtns.forEach((btn) => { btn.hidden = state.vscodeTabs; });
   els.langBtns[0]?.parentElement?.classList.toggle('is-vscode-mode', state.vscodeTabs);
-  const activeFile = state.language === 'html' ? state.webTab : state.language;
-  els.vscodeTabs.innerHTML = state.vscodeOpenFiles.map((file) => {
-    const labels = { javascript: 'main.js', python: 'main.py', html: 'index.html', css: 'styles.css' };
-    const fileIcons = {
-      javascript: icons.jsBadge(),
-      python: icons.pyBadge(),
-      html: icons.htmlBadge(),
-      css: '<span class="lang-mark lang-mark-css" aria-hidden="true">#</span>',
-    };
-    const active = file === activeFile;
-    return `<div class="vscode-tab${active ? ' is-active' : ''}" data-vscode-file="${file}" role="tab" aria-selected="${active}" tabindex="0">
-      ${fileIcons[file]}<span class="vscode-tab-name">${labels[file]}</span>
-      <span class="vscode-tab-close" role="button" tabindex="0" aria-label="Close ${labels[file]}" title="Close tab">${icons.close(12)}</span>
-    </div>`;
-  }).join('');
+  els.vscodeTabs.closest('.pane-bar')?.classList.toggle('is-vscode-mode', state.vscodeTabs);
+
+  if (state.vscodeTabs) {
+    const openFiles = state.vscodeOpenFiles.map((id) => state.files.find((file) => file.id === id)).filter(Boolean);
+    els.vscodeTabs.innerHTML = openFiles.map((file) => {
+      const badge = FILE_TYPES[fileExtension(file.name)]?.badge() || '<span class="file-generic-badge" aria-hidden="true">•</span>';
+      const active = file.id === state.activeVscodeFileId;
+      return `<div class="vscode-tab${active ? ' is-active' : ''}" data-vscode-file="${file.id}" role="tab" aria-selected="${active}" tabindex="0">
+        ${badge}<span class="vscode-tab-name">${escapeHtml(file.name)}</span>
+        <span class="vscode-tab-close" role="button" tabindex="0" aria-label="Close ${escapeHtml(file.name)}" title="Close tab">${icons.close(12)}</span>
+      </div>`;
+    }).join('') + `<button type="button" class="vscode-add-file" id="btn-add-file" aria-label="Add or open file" title="New or open file">${icons.plus(16)}</button>
+      <div class="vscode-file-menu" id="vscode-file-menu" hidden>
+        <button type="button" data-file-action="new">New File…</button>
+        <button type="button" data-file-action="open">Open Existing File</button>
+      </div>`;
+  }
+
   els.activeFilename.hidden = isWeb || state.vscodeTabs;
   els.webFileTabs.hidden = !isWeb || state.vscodeTabs;
-
   els.webFileTabBtns.forEach((btn) => {
     const active = btn.dataset.webTab === state.webTab;
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-selected', String(active));
   });
-
   els.langBtns.forEach((btn) => {
     const active = btn.dataset.lang === state.language;
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-selected', String(active));
   });
 
-  // Switch output pane between Console (JS/Py) and Preview (HTML/CSS)
   els.consoleBar.hidden = isWeb;
   els.consoleBody.hidden = isWeb;
   els.previewBar.hidden = !isWeb;
   els.previewShell.hidden = !isWeb;
-  els.paneConsole.setAttribute(
-    'aria-label',
-    isWeb ? 'HTML and CSS live preview' : 'Program output console'
-  );
-
-  // Update mobile tab label to match active pane
+  els.paneConsole.setAttribute('aria-label', isWeb ? 'HTML and CSS live preview' : 'Program output console');
   const outputMobileTab = els.mobileTabs.find((t) => t.dataset.mobileTab === 'console');
-  if (outputMobileTab) {
-    outputMobileTab.textContent = isWeb ? 'Preview' : 'Output';
-  }
+  if (outputMobileTab) outputMobileTab.textContent = isWeb ? 'Preview' : 'Output';
 
   if (isWeb) {
     els.previewShell.classList.toggle('is-mobile', state.previewMobile);
@@ -913,6 +991,11 @@ function updateLanguageUI() {
   }
 }
 
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char]);
+}
 function applySplitLayout() {
   const isVertical = state.settings.layout === 'vertical';
   els.workspace.classList.toggle('is-vertical', isVertical);
@@ -981,71 +1064,80 @@ function renderResetSlot() {
 // ============================================================================
 function toggleVscodeTabs() {
   state.vscodeTabs = !state.vscodeTabs;
+  if (state.vscodeTabs) {
+    const active = state.files.find((file) => file.id === state.activeVscodeFileId) || state.files[0];
+    if (active) {
+      if (!state.vscodeOpenFiles.length) state.vscodeOpenFiles = [active.id];
+      if (!state.vscodeOpenFiles.includes(active.id)) state.vscodeOpenFiles.push(active.id);
+      activateWorkspaceFile(active.id);
+    }
+  }
   updateLanguageUI();
 }
 
-function closeVscodeFile(file) {
-  const index = state.vscodeOpenFiles.indexOf(file);
-  if (index === -1) return;
-  const wasActive = file === (state.language === 'html' ? state.webTab : state.language);
-  state.vscodeOpenFiles = state.vscodeOpenFiles.filter((item) => item !== file);
-
-  if (state.vscodeOpenFiles.length === 0) {
-    state.vscodeTabs = false;
-    updateLanguageUI();
-    return;
-  }
-
-  if (wasActive) {
-    const nextFile = state.vscodeOpenFiles[Math.min(index, state.vscodeOpenFiles.length - 1)];
-    handleVscodeFileSwitch(nextFile);
-  } else {
-    updateLanguageUI();
-  }
-}
-
-function handleVscodeFileSwitch(file) {
-  if (file === 'html' || file === 'css') {
-    if (state.language !== 'html') handleLanguageSwitch('html');
-    if (state.webTab !== file) handleWebTabSwitch(file);
-    return;
-  }
-  handleLanguageSwitch(file);
-}
-
-function handleLanguageSwitch(nextLang) {
-  if (!LANGUAGES[nextLang] || nextLang === state.language) return;
-  if (runner.isRunning) {
-    runner.stop({ silent: true });
-    updateRunButton(false);
-  }
+function activateWorkspaceFile(fileId) {
+  const file = state.files.find((item) => item.id === fileId);
+  if (!file) return;
+  if (runner.isRunning) { runner.stop({ silent: true }); updateRunButton(false); }
   clearTimeout(previewTimer);
   cancelReset();
-  state.language = nextLang;
-  saveLanguage(nextLang);
-  editor.setLanguage(activeBufferKey());
+  state.activeVscodeFileId = file.id;
+  state.language = file.type;
+  if (file.type === 'html' || file.type === 'css') state.webTab = file.type;
+  editor.setLanguage(file.id, file.type);
+  if (file.type === 'python' && state.pyStatus.state === 'idle') runner.preloadPython();
   state.execStatus = { state: 'idle', label: 'Ready', durationMs: null };
+  saveWorkspaceFiles();
   updateLanguageUI();
+}
 
-  // Warm up Pyodide silently when user switches to Python so Run feels instant
-  if (nextLang === 'python' && state.pyStatus.state === 'idle') {
-    runner.preloadPython();
+function closeVscodeFile(fileId) {
+  if (state.vscodeOpenFiles.length <= 1) { showToast('Keep at least one file tab open'); return; }
+  const index = state.vscodeOpenFiles.indexOf(fileId);
+  if (index === -1) return;
+  const wasActive = fileId === state.activeVscodeFileId;
+  state.vscodeOpenFiles = state.vscodeOpenFiles.filter((id) => id !== fileId);
+  if (wasActive) {
+    const nextId = state.vscodeOpenFiles[Math.min(index, state.vscodeOpenFiles.length - 1)];
+    activateWorkspaceFile(nextId);
+  } else { saveWorkspaceFiles(); updateLanguageUI(); }
+}
+
+function createWorkspaceFile() {
+  const rawName = window.prompt('File name (example: app.js, script.py, index.html, styles.css):');
+  if (rawName === null) return;
+  const name = rawName.trim();
+  if (!name || !/^[\w.-]+$/.test(name) || name.startsWith('.')) { showToast('Enter a valid file name'); return; }
+  const info = fileTypeForName(name);
+  if (!info) { showToast('Supported extensions: .js, .mjs, .cjs, .py, .html, .htm, .css'); return; }
+  if (state.files.some((file) => file.name.toLowerCase() === name.toLowerCase())) {
+    showToast('A file with that name already exists'); return;
   }
+  const id = `file-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  const file = { id, name, type: info.type };
+  state.files.push(file);
+  state.vscodeOpenFiles.push(id);
+  try { localStorage.setItem(WORKSPACE_CODE_PREFIX + id, ''); } catch {}
+  editor.setLanguage(id, info.type);
+  state.activeVscodeFileId = id;
+  state.language = info.type;
+  if (info.type === 'html' || info.type === 'css') state.webTab = info.type;
+  saveWorkspaceFiles();
+  updateLanguageUI();
+  showToast(`Created ${name}`);
 }
 
-function handleWebTabSwitch(nextTab) {
-  if (!WEB_FILES[nextTab] || nextTab === state.webTab) return;
-  cancelReset();
-  state.webTab = nextTab;
-  els.activeFilename.textContent = WEB_FILES[nextTab].filename;
-  els.webFileTabBtns.forEach((btn) => {
-    const active = btn.dataset.webTab === nextTab;
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-selected', String(active));
-  });
-  editor.setLanguage(nextTab);
+function openExistingWorkspaceFile() {
+  const closed = state.files.filter((file) => !state.vscodeOpenFiles.includes(file.id));
+  if (!closed.length) { showToast('There are no closed files to open'); return; }
+  const choice = window.prompt(`Open file:\n${closed.map((file, index) => `${index + 1}. ${file.name}`).join('\n')}\n\nEnter a number:`);
+  if (choice === null) return;
+  const index = Number(choice) - 1;
+  const file = closed[index];
+  if (!Number.isInteger(index) || !file) { showToast('Invalid file selection'); return; }
+  state.vscodeOpenFiles.push(file.id);
+  activateWorkspaceFile(file.id);
 }
-
 function handleRunOrStop() {
   if (state.language === 'html') {
     renderHtmlPreview({ switchMobile: true });
@@ -1057,7 +1149,7 @@ function handleRunOrStop() {
     return;
   }
 
-  const code = editor.getCode(state.language);
+  const code = editor.getCode(activeBufferKey());
   state.outputEntries = [];
   updateRunButton(true);
 
@@ -1163,10 +1255,11 @@ function cancelReset() {
 function confirmReset() {
   const key = activeBufferKey();
   const fileMeta = activeFileMeta();
-  const starter = getStarterCode(key);
+  const starter = state.vscodeTabs ? fileStarter() : getStarterCode(key);
   editor.setCode(starter, key);
   if (state.settings.autoSave) {
-    saveCode(key, starter);
+    if (state.vscodeTabs) { try { localStorage.setItem(WORKSPACE_CODE_PREFIX + key, starter); } catch {} }
+    else saveCode(key, starter);
   }
   if (state.language === 'html') {
     renderHtmlPreview();
@@ -1267,13 +1360,22 @@ els.langBtns.forEach((btn) => {
 });
 els.btnVscodeTabs.addEventListener('click', toggleVscodeTabs);
 els.vscodeTabs.addEventListener('click', (event) => {
+  const action = event.target.closest('[data-file-action]');
+  if (action) {
+    document.getElementById('vscode-file-menu').hidden = true;
+    if (action.dataset.fileAction === 'new') createWorkspaceFile();
+    else openExistingWorkspaceFile();
+    return;
+  }
+  if (event.target.closest('#btn-add-file')) {
+    const menu = document.getElementById('vscode-file-menu');
+    menu.hidden = !menu.hidden;
+    return;
+  }
   const close = event.target.closest('.vscode-tab-close');
   const tab = event.target.closest('.vscode-tab');
   if (!tab) return;
-  if (close) {
-    closeVscodeFile(tab.dataset.vscodeFile);
-    return;
-  }
+  if (close) { closeVscodeFile(tab.dataset.vscodeFile); return; }
   handleVscodeFileSwitch(tab.dataset.vscodeFile);
 });
 els.vscodeTabs.addEventListener('keydown', (event) => {
@@ -1376,6 +1478,9 @@ els.settingAutoSave.addEventListener('change', (e) => {
     saveCode('python', editor.getCode('python'));
     saveCode('html', editor.getCode('html'));
     saveCode('css', editor.getCode('css'));
+    state.files.forEach((file) => {
+      try { localStorage.setItem(WORKSPACE_CODE_PREFIX + file.id, editor.getCode(file.id)); } catch {}
+    });
   }
 });
 
