@@ -168,6 +168,19 @@ npx vite preview --base=/online-code-compiler/
 
 ---
 
+## Cloudflare Pages Deployment
+
+The production site can also be hosted on Cloudflare Pages using the GitHub repository integration.
+
+- Production branch: `main`
+- Build command: `npm run build`
+- Build output directory: `dist`
+- Root directory: `/`
+
+Every new commit pushed to `main` triggers a production deployment.
+
+---
+
 ## License
 
 MIT
