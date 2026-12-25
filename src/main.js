@@ -314,6 +314,10 @@ appRoot.innerHTML = `
           <div class="pane-bar-left">
             <span id="active-filename" class="file-label">main.js</span>
             <div id="vscode-tabs" class="vscode-tabs" role="tablist" aria-label="Open files" hidden></div>
+            <div class="vscode-file-menu" id="vscode-file-menu" hidden>
+              <button type="button" data-file-action="new">New File…</button>
+              <button type="button" data-file-action="open">Open Existing File</button>
+            </div>
             <div id="web-file-tabs" class="web-file-tabs" role="tablist" aria-label="Web files" hidden>
               <button type="button" class="web-file-tab is-active" data-web-tab="html" role="tab" aria-selected="true">
                 index.html
@@ -953,11 +957,7 @@ function updateLanguageUI() {
         ${badge}<span class="vscode-tab-name">${escapeHtml(file.name)}</span>
         <span class="vscode-tab-close" role="button" tabindex="0" aria-label="Close ${escapeHtml(file.name)}" title="Close tab">${icons.close(12)}</span>
       </div>`;
-    }).join('') + `<button type="button" class="vscode-add-file" id="btn-add-file" aria-label="Add or open file" title="New or open file">${icons.plus(16)}</button>
-      <div class="vscode-file-menu" id="vscode-file-menu" hidden>
-        <button type="button" data-file-action="new">New File…</button>
-        <button type="button" data-file-action="open">Open Existing File</button>
-      </div>`;
+    }).join('') + `<button type="button" class="vscode-add-file" id="btn-add-file" aria-label="Add or open file" title="New or open file">${icons.plus(16)}</button>`;
   }
 
   els.activeFilename.hidden = isWeb || state.vscodeTabs;
@@ -1378,7 +1378,7 @@ els.langBtns.forEach((btn) => {
   btn.addEventListener('click', () => handleLanguageSwitch(btn.dataset.lang));
 });
 els.btnVscodeTabs.addEventListener('click', toggleVscodeTabs);
-els.vscodeTabs.addEventListener('click', (event) => {
+els.vscodeTabs.parentElement.addEventListener('click', (event) => {
   const action = event.target.closest('[data-file-action]');
   if (action) {
     document.getElementById('vscode-file-menu').hidden = true;
