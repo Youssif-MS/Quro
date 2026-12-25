@@ -124,9 +124,11 @@ export class CodeEditorManager {
       },
     ]);
 
+    // Bind each listener to its own buffer. Reading currentLanguage here can
+    // misattribute a late editor update when switching between HTML and CSS.
     const updateListener = EditorView.updateListener.of((update) => {
       if (update.docChanged) {
-        this.onChange?.(this.currentLanguage, update.state.doc.toString());
+        this.onChange?.(language, update.state.doc.toString());
       }
       if (update.selectionSet || update.docChanged) {
         this._emitCursor(update.state);
@@ -193,10 +195,19 @@ export class CodeEditorManager {
     const nextState = this.states[language] || this._createState(language, '');
     this.view.setState(nextState);
 
-    // Ensure latest shared settings are applied to the restored state
+    // Ensure latest shared settings are applied to the restored state.
     this.applySettings(this.settings);
     this._emitCursor(this.view.state);
-    this.view.focus();
+
+    // Re-measure after a buffer switch. This is especially important on mobile,
+    // where the editor may have been resized while its previous tab was active.
+    this.view.requestMeasure();
+    requestAnimationFrame(() => {
+      if (!this.view.destroyed && this.currentLanguage === language) {
+        this.view.requestMeasure();
+        this.view.focus();
+      }
+    });
   }
 
   getCode(language = this.currentLanguage) {
