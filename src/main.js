@@ -1001,11 +1001,6 @@ function updateLanguageUI() {
   }
 }
 
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (char) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  })[char]);
-}
 function applySplitLayout() {
   const isVertical = state.settings.layout === 'vertical';
   els.workspace.classList.toggle('is-vertical', isVertical);
