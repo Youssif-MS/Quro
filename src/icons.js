@@ -57,6 +57,11 @@ export const icons = {
   terminal: (size = 20) =>
     svg(`<polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/>`, size),
 
+  vscode: (size = 18) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.2 2.1 9.1 9.4 4.6 6 2 7.5v9l2.6 1.5 4.5-3.4 8.1 7.3L22 20V4l-4.8-1.9ZM4.5 9.1l2.8 2.9-2.8 2.9V9.1Zm6.2 2.9 5.7-4.6v9.2l-5.7-4.6Zm8.1-6.4 1.1-.5v14l-1.1-.5V5.6Z"/></svg>`,
+
+  plus: (size = 16) => svg(`<path d="M12 5v14M5 12h14"/>`, size),
+
   alertCircle: (size = 14) =>
     svg(
       `<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>`,
