@@ -1065,6 +1065,51 @@ function renderResetSlot() {
 }
 
 // ============================================================================
+// Language & Web File Switching
+// ============================================================================
+function handleLanguageSwitch(language) {
+  if (!LANGUAGES[language] || language === state.language) return;
+
+  if (runner.isRunning) {
+    runner.stop({ silent: true });
+    updateRunButton(false);
+  }
+
+  clearTimeout(previewTimer);
+  cancelReset();
+
+  state.language = language;
+  saveLanguage(language);
+  state.outputEntries = [];
+  state.execStatus = {
+    state: 'idle',
+    label: language === 'python' && state.pyStatus.state === 'ready' ? 'Python ready' : 'Ready',
+    durationMs: null,
+  };
+
+  const bufferKey = language === 'html' ? state.webTab : language;
+  editor.setLanguage(bufferKey);
+
+  if (language === 'python' && state.pyStatus.state === 'idle') {
+    runner.preloadPython();
+  }
+
+  updateRunButton(false);
+  updateLanguageUI();
+}
+
+function handleWebTabSwitch(tab) {
+  if (!['html', 'css'].includes(tab) || tab === state.webTab) return;
+
+  clearTimeout(previewTimer);
+  cancelReset();
+
+  state.webTab = tab;
+  editor.setLanguage(tab);
+  updateLanguageUI();
+}
+
+// ============================================================================
 // Actions
 // ============================================================================
 function toggleVscodeTabs() {
