@@ -846,8 +846,9 @@ function scheduleSave(lang, code) {
 
 let previewTimer = null;
 function renderHtmlPreview({ switchMobile = false } = {}) {
-  const htmlFile = state.files.find((file) => file.type === 'html');
-  const cssFile = state.files.find((file) => file.type === 'css');
+  const activeFile = state.vscodeTabs ? activeWorkspaceFile() : null;
+  const htmlFile = activeFile?.type === 'html' ? activeFile : state.files.find((file) => file.type === 'html');
+  const cssFile = activeFile?.type === 'css' ? activeFile : state.files.find((file) => file.type === 'css');
   const htmlCode = state.vscodeTabs && htmlFile ? editor.getCode(htmlFile.id) : editor.getCode('html');
   const cssCode = state.vscodeTabs && cssFile ? editor.getCode(cssFile.id) : editor.getCode('css');
   els.previewFrame.srcdoc = buildPreviewDocument(htmlCode, cssCode);
