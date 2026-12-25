@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quro-shell-v1';
+const CACHE_NAME = 'quro-shell-v2';
 const APP_SHELL = new URL('./', self.registration.scope).href;
 
 self.addEventListener('install', (event) => {
@@ -24,10 +24,10 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).then((response) => {
+      fetch(request).then(async (response) => {
         if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(APP_SHELL, copy));
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(APP_SHELL, response.clone());
         }
         return response;
       }).catch(async () => (await caches.match(APP_SHELL)) || Response.error())
