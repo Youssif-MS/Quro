@@ -1407,3 +1407,41 @@ body.is-resizing-vertical .preview-frame {
 /* Fixed interface labels are not selectable; code and console output remain selectable. */
 .app-shell { user-select:none; }
 .app-shell .cm-editor, .app-shell .cm-editor *, .app-shell .console-body, .app-shell .console-body * { user-select:text; }
+
+
+/* VS Code workspace layout */
+.pane-bar.is-vscode-mode {
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto;
+  align-content: stretch; gap: 0; height: auto; min-height: 68px; padding: 0; overflow: visible;
+}
+.pane-bar.is-vscode-mode .pane-bar-left {
+  position: relative; min-width: 0; width: 100%; flex: none; overflow: visible;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.pane-bar.is-vscode-mode .pane-bar-right { min-height: 34px; justify-content: flex-end; padding: 0 10px; }
+.pane-bar.is-vscode-mode .vscode-tabs {
+  display: flex; flex: 1 1 auto; width: 100%; max-width: 100%; min-width: 0;
+  min-height: 34px; overflow-x: auto; overflow-y: hidden; border-left: 0;
+}
+.vscode-add-file {
+  flex: 0 0 34px; width: 34px; height: 34px; display: inline-flex; align-items: center;
+  justify-content: center; border: 0; background: transparent; color: var(--text-muted); cursor: pointer;
+}
+.vscode-add-file:hover { color: var(--text-primary); background: var(--bg-hover); }
+.vscode-file-menu {
+  position: absolute; z-index: 30; top: 36px; right: 8px; min-width: 180px; padding: 5px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--bg-panel);
+  box-shadow: 0 10px 28px rgba(0,0,0,.22);
+}
+.vscode-file-menu[hidden] { display: none !important; }
+.vscode-file-menu button {
+  display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: 5px;
+  background: transparent; color: var(--text-primary); text-align: left;
+  font: 500 12px var(--font-sans); cursor: pointer;
+}
+.vscode-file-menu button:hover { background: var(--bg-hover); }
+.vscode-tab-close { cursor: pointer; }
+.vscode-tab-close:focus-visible, .vscode-add-file:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pane-bar.is-vscode-mode .save-indicator,
+.pane-bar.is-vscode-mode .meta-sep,
+.pane-bar.is-vscode-mode .cursor-pos { display: none; }
