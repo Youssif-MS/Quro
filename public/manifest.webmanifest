@@ -11,15 +11,15 @@
   "theme_color": "#0d1117",
   "icons": [
     {
-      "src": "./assets/aistudio/Neon_Q_Coding_Orbit_Logo_61341960.png",
+      "src": "./quro-icon-192.png",
       "type": "image/png",
-      "sizes": "1254x1254",
+      "sizes": "192x192",
       "purpose": "any"
     },
     {
-      "src": "./quro-pwa-icon.svg",
-      "type": "image/svg+xml",
-      "sizes": "any",
+      "src": "./quro-icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
       "purpose": "any"
     }
   ]
