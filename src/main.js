@@ -728,6 +728,10 @@ const runner = new CodeRunner({
           renderStatus();
         }
       }
+      // Keep the console and Run control synchronized when Pyodide finishes
+      // preloading, even if the user has not switched languages.
+      renderConsole();
+      if (!runner.isRunning) updateRunButton(false);
     }
   },
   onFinish: ({ status, durationMs }) => {
