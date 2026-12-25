@@ -122,6 +122,7 @@ const state = {
   resetTimer: null,
   isSettingsOpen: false,
   vscodeTabs: false,
+  vscodeOpenFiles: ['javascript', 'python', 'html', 'css'],
 };
 
 function activeBufferKey() {
@@ -229,12 +230,7 @@ appRoot.innerHTML = `
         <div class="pane-bar">
           <div class="pane-bar-left">
             <span id="active-filename" class="file-label">main.js</span>
-            <div id="vscode-tabs" class="vscode-tabs" role="tablist" aria-label="Open files" hidden>
-              <button type="button" class="vscode-tab is-active" data-vscode-file="javascript" role="tab" aria-selected="true">main.js</button>
-              <button type="button" class="vscode-tab" data-vscode-file="python" role="tab" aria-selected="false">main.py</button>
-              <button type="button" class="vscode-tab" data-vscode-file="html" role="tab" aria-selected="false">index.html</button>
-              <button type="button" class="vscode-tab" data-vscode-file="css" role="tab" aria-selected="false">styles.css</button>
-            </div>
+            <div id="vscode-tabs" class="vscode-tabs" role="tablist" aria-label="Open files" hidden></div>
             <div id="web-file-tabs" class="web-file-tabs" role="tablist" aria-label="Web files" hidden>
               <button type="button" class="web-file-tab is-active" data-web-tab="html" role="tab" aria-selected="true">
                 index.html
@@ -473,7 +469,6 @@ const els = {
   langBtns: Array.from(document.querySelectorAll('.lang-btn')),
   btnVscodeTabs: document.getElementById('btn-vscode-tabs'),
   vscodeTabs: document.getElementById('vscode-tabs'),
-  vscodeTabBtns: Array.from(document.querySelectorAll('.vscode-tab')),
   mobileTabs: Array.from(document.querySelectorAll('.mobile-tab')),
   workspace: document.getElementById('workspace'),
   paneEditor: document.getElementById('pane-editor'),
@@ -852,12 +847,21 @@ function updateLanguageUI() {
   els.btnVscodeTabs.setAttribute('aria-pressed', String(state.vscodeTabs));
   els.langBtns.forEach((btn) => { btn.hidden = state.vscodeTabs; });
   els.langBtns[0]?.parentElement?.classList.toggle('is-vscode-mode', state.vscodeTabs);
-  els.vscodeTabBtns.forEach((btn) => {
-    const file = btn.dataset.vscodeFile;
-    const active = file === (state.language === 'html' ? state.webTab : state.language);
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-selected', String(active));
-  });
+  const activeFile = state.language === 'html' ? state.webTab : state.language;
+  els.vscodeTabs.innerHTML = state.vscodeOpenFiles.map((file) => {
+    const labels = { javascript: 'main.js', python: 'main.py', html: 'index.html', css: 'styles.css' };
+    const fileIcons = {
+      javascript: icons.jsBadge(),
+      python: icons.pyBadge(),
+      html: icons.htmlBadge(),
+      css: '<span class="lang-mark lang-mark-css" aria-hidden="true">#</span>',
+    };
+    const active = file === activeFile;
+    return `<div class="vscode-tab${active ? ' is-active' : ''}" data-vscode-file="${file}" role="tab" aria-selected="${active}" tabindex="0">
+      ${fileIcons[file]}<span class="vscode-tab-name">${labels[file]}</span>
+      <span class="vscode-tab-close" role="button" tabindex="0" aria-label="Close ${labels[file]}" title="Close tab">${icons.close(12)}</span>
+    </div>`;
+  }).join('');
   els.activeFilename.hidden = isWeb || state.vscodeTabs;
   els.webFileTabs.hidden = !isWeb || state.vscodeTabs;
 
@@ -978,6 +982,26 @@ function renderResetSlot() {
 function toggleVscodeTabs() {
   state.vscodeTabs = !state.vscodeTabs;
   updateLanguageUI();
+}
+
+function closeVscodeFile(file) {
+  const index = state.vscodeOpenFiles.indexOf(file);
+  if (index === -1) return;
+  const wasActive = file === (state.language === 'html' ? state.webTab : state.language);
+  state.vscodeOpenFiles = state.vscodeOpenFiles.filter((item) => item !== file);
+
+  if (state.vscodeOpenFiles.length === 0) {
+    state.vscodeTabs = false;
+    updateLanguageUI();
+    return;
+  }
+
+  if (wasActive) {
+    const nextFile = state.vscodeOpenFiles[Math.min(index, state.vscodeOpenFiles.length - 1)];
+    handleVscodeFileSwitch(nextFile);
+  } else {
+    updateLanguageUI();
+  }
 }
 
 function handleVscodeFileSwitch(file) {
@@ -1242,8 +1266,23 @@ els.langBtns.forEach((btn) => {
   btn.addEventListener('click', () => handleLanguageSwitch(btn.dataset.lang));
 });
 els.btnVscodeTabs.addEventListener('click', toggleVscodeTabs);
-els.vscodeTabBtns.forEach((btn) => {
-  btn.addEventListener('click', () => handleVscodeFileSwitch(btn.dataset.vscodeFile));
+els.vscodeTabs.addEventListener('click', (event) => {
+  const close = event.target.closest('.vscode-tab-close');
+  const tab = event.target.closest('.vscode-tab');
+  if (!tab) return;
+  if (close) {
+    closeVscodeFile(tab.dataset.vscodeFile);
+    return;
+  }
+  handleVscodeFileSwitch(tab.dataset.vscodeFile);
+});
+els.vscodeTabs.addEventListener('keydown', (event) => {
+  const close = event.target.closest('.vscode-tab-close');
+  const tab = event.target.closest('.vscode-tab');
+  if (!tab || (event.key !== 'Enter' && event.key !== ' ')) return;
+  event.preventDefault();
+  if (close) closeVscodeFile(tab.dataset.vscodeFile);
+  else handleVscodeFileSwitch(tab.dataset.vscodeFile);
 });
 
 els.webFileTabBtns.forEach((btn) => {
