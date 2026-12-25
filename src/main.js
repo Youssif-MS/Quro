@@ -1658,8 +1658,11 @@ if (installButton) {
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   window.addEventListener('load', () => {
-    const serviceWorkerUrl = new URL('../sw.js', import.meta.url);
-    navigator.serviceWorker.register(serviceWorkerUrl, { scope: new URL('../', import.meta.url).pathname })
+    const manifestUrl = document.querySelector('link[rel="manifest"]')?.href;
+    if (!manifestUrl) return;
+    const serviceWorkerUrl = new URL('sw.js', manifestUrl);
+    const serviceWorkerScope = new URL('./', manifestUrl).pathname;
+    navigator.serviceWorker.register(serviceWorkerUrl, { scope: serviceWorkerScope })
       .catch((error) => console.warn('Quro offline support could not be enabled:', error));
   });
 }
