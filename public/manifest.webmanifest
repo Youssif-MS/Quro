@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Quro — Online Code Compiler",
+  "short_name": "Quro",
+  "description": "Write and run JavaScript, Python, and HTML/CSS in your browser.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "icons": [
+    {
+      "src": "./quro-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
