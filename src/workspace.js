@@ -48,9 +48,12 @@ export function normalizeWorkspaceFiles(saved) {
 
 export function normalizeOpenFileIds(saved, files) {
   const validIds = new Set(files.map((file) => file.id));
-  const fallback = DEFAULT_WORKSPACE_FILES
+  const defaultIds = DEFAULT_WORKSPACE_FILES
     .map((file) => file.id)
     .filter((id) => validIds.has(id));
+  const fallback = defaultIds.length
+    ? defaultIds
+    : files.slice(0, 4).map((file) => file.id);
 
   if (!Array.isArray(saved)) return fallback;
   const valid = [...new Set(saved)].filter((id) =>
