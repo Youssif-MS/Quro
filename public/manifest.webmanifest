@@ -1,6 +1,6 @@
 {
   "id": "./",
-  "name": "Quro — Online Code Compiler",
+  "name": "Quro",
   "short_name": "Quro",
   "description": "Write and run JavaScript, Python, and HTML/CSS in your browser.",
   "start_url": "./",
