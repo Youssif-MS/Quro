@@ -1429,8 +1429,16 @@ body.is-resizing-vertical .preview-frame {
 }
 .vscode-add-file:hover { color: var(--text-primary); background: var(--bg-hover); }
 .vscode-file-menu {
-  position: absolute; z-index: 30; top: 36px; right: 8px; min-width: 180px; padding: 5px;
-  border: 1px solid var(--border); border-radius: 8px; background: var(--bg-panel);
+  position: absolute;
+  z-index: 50;
+  top: 36px;
+  left: 0;
+  right: auto;
+  min-width: 190px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-panel);
   box-shadow: 0 10px 28px rgba(0,0,0,.22);
 }
 .vscode-file-menu[hidden] { display: none !important; }
