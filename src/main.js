@@ -42,22 +42,42 @@ function loadWorkspaceFiles() {
   try {
     const saved = JSON.parse(localStorage.getItem(WORKSPACE_FILES_KEY) || 'null');
     if (!Array.isArray(saved)) return defaultWorkspaceFiles();
-    const valid = saved.filter((file) =>
-      file && typeof file.id === 'string' && typeof file.name === 'string' &&
-      ['javascript', 'python', 'html', 'css'].includes(file.type)
-    );
+
+    const seenIds = new Set();
+    const seenNames = new Set();
+    const valid = [];
+    for (const file of saved) {
+      if (!file || typeof file.id !== 'string' || typeof file.name !== 'string') continue;
+      const id = file.id.trim();
+      const name = file.name.trim();
+      const extension = fileExtension(name);
+      const expectedType = FILE_TYPES[extension]?.type;
+      const normalizedName = name.toLocaleLowerCase();
+      if (!/^[a-zA-Z0-9_-]{1,100}$/.test(id) ||
+          !/^[\\w.-]+$/.test(name) || name.startsWith('.') ||
+          !expectedType || file.type !== expectedType ||
+          seenIds.has(id) || seenNames.has(normalizedName)) continue;
+      seenIds.add(id);
+      seenNames.add(normalizedName);
+      valid.push({ id, name, type: expectedType });
+      if (valid.length >= 200) break;
+    }
     return valid.length ? valid : defaultWorkspaceFiles();
   } catch { return defaultWorkspaceFiles(); }
 }
 function loadOpenFiles() {
+  const fallback = ['javascript', 'python', 'html', 'css']
+    .filter((id) => state.files.some((file) => file.id === id));
   try {
     const saved = JSON.parse(localStorage.getItem(WORKSPACE_OPEN_KEY) || 'null');
     if (Array.isArray(saved)) {
-      const valid = saved.filter((id) => state.files.some((file) => file.id === id));
-      if (valid.length) return valid;
+      const valid = [...new Set(saved)].filter((id) =>
+        typeof id === 'string' && state.files.some((file) => file.id === id)
+      );
+      return valid.length ? valid : fallback;
     }
   } catch {}
-  return ['javascript', 'python', 'html', 'css'].filter((id) => state.files.some((file) => file.id === id));
+  return fallback;
 }
 function saveWorkspaceFiles() {
   try {
@@ -189,12 +209,16 @@ const state = {
 state.vscodeOpenFiles = loadOpenFiles();
 try {
   const savedActive = localStorage.getItem(WORKSPACE_ACTIVE_KEY);
-  if (savedActive && state.files.some((file) => file.id === savedActive)) {
-    state.activeVscodeFileId = savedActive;
-  } else {
-    state.activeVscodeFileId = state.language === 'html' ? state.webTab : state.language;
+  const activeExists = savedActive && state.files.some((file) => file.id === savedActive);
+  state.activeVscodeFileId = activeExists && state.vscodeOpenFiles.includes(savedActive)
+    ? savedActive
+    : (state.vscodeOpenFiles[0] || state.files[0]?.id || 'javascript');
+  if (!state.vscodeOpenFiles.includes(state.activeVscodeFileId)) {
+    state.vscodeOpenFiles.push(state.activeVscodeFileId);
   }
-} catch {}
+} catch {
+  state.activeVscodeFileId = state.vscodeOpenFiles[0] || state.files[0]?.id || 'javascript';
+}
 
 function activeBufferKey() {
   if (state.vscodeTabs) return state.activeVscodeFileId;
@@ -1135,6 +1159,7 @@ function activateWorkspaceFile(fileId) {
   if (runner.isRunning) { runner.stop({ silent: true }); updateRunButton(false); }
   clearTimeout(previewTimer);
   cancelReset();
+  if (!state.vscodeOpenFiles.includes(file.id)) state.vscodeOpenFiles.push(file.id);
   state.activeVscodeFileId = file.id;
   state.language = file.type === 'css' ? 'html' : file.type;
   if (file.type === 'html' || file.type === 'css') state.webTab = file.type;
@@ -1360,6 +1385,14 @@ function closeSettings() {
 }
 
 function updateSetting(patch) {
+  if (Object.prototype.hasOwnProperty.call(patch, 'autoSave') && patch.autoSave === false) {
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = null;
+    if (els.saveIndicator) {
+      els.saveIndicator.textContent = 'Unsaved';
+      els.saveIndicator.classList.add('is-dirty');
+    }
+  }
   state.settings = { ...state.settings, ...patch };
   if (patch.editorTheme) {
     const themeMeta = EDITOR_THEMES.find((t) => t.id === patch.editorTheme);
@@ -1600,10 +1633,24 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Clean up workers on page unload
+// Clean up workers and pending editor tasks on page unload.
 window.addEventListener('beforeunload', () => {
+  clearTimeout(autoSaveTimer);
+  clearTimeout(previewTimer);
+  clearTimeout(state.resetTimer);
   runner.dispose();
 });
+
+// Register the service worker using the current deployment base path so both
+// root-hosted and GitHub Pages project deployments resolve it correctly.
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => {
+    const swUrl = new URL('sw.js', document.baseURI);
+    const scopeUrl = new URL('./', document.baseURI);
+    navigator.serviceWorker.register(swUrl.href, { scope: scopeUrl.pathname })
+      .catch((error) => console.warn('Quro offline support could not be enabled:', error));
+  }, { once: true });
+}
 
 
 // ============================================================================
