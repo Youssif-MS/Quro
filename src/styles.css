@@ -452,6 +452,8 @@ body.is-resizing-vertical {
    Pane Sub-Toolbars
    ========================================================================== */
 .pane-bar {
+  container-type: inline-size;
+  container-name: pane-toolbar;
   height: 38px;
   min-height: 38px;
   display: flex;
@@ -470,6 +472,62 @@ body.is-resizing-vertical {
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+
+.pane-bar-left {
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.pane-bar-right {
+  flex: 0 0 auto;
+}
+
+/* Compact toolbar controls according to each pane's actual width.
+   This also handles browser zoom, where the CSS viewport becomes narrower. */
+@container pane-toolbar (max-width: 380px) {
+  .pane-bar {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+
+  .pane-bar-left,
+  .pane-bar-right {
+    gap: 3px;
+  }
+
+  .pane-bar .tool-btn {
+    width: 28px;
+    min-width: 28px;
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .pane-bar .tool-btn-label {
+    display: none;
+  }
+
+  .pane-bar .file-label,
+  .pane-bar .cursor-pos,
+  .pane-bar .save-indicator {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@container pane-toolbar (max-width: 250px) {
+  .pane-bar .cursor-pos,
+  .pane-bar .save-indicator,
+  .pane-bar .meta-sep {
+    display: none;
+  }
+
+  .pane-bar .pane-title,
+  .pane-bar .file-label {
+    max-width: 70px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 .file-label {
