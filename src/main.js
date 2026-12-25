@@ -11,6 +11,7 @@ import { icons } from './icons.js';
 import { CodeEditorManager } from './editor.js';
 import { CodeRunner } from './runner.js';
 import { buildPreviewDocument } from './htmlPreview.js';
+import { normalizeWorkspaceFiles, normalizeOpenFileIds, resolveActiveWorkspaceFile } from './workspace.js';
 
 // ============================================================================
 // Persistence Helpers
@@ -30,54 +31,21 @@ const FILE_TYPES = {
   htm: { type: 'html', mime: 'text/html', badge: () => icons.htmlBadge() },
   css: { type: 'css', mime: 'text/css', badge: () => '<span class="lang-mark lang-mark-css" aria-hidden="true">#</span>' },
 };
-function defaultWorkspaceFiles() {
-  return [
-    { id: 'javascript', name: 'main.js', type: 'javascript' },
-    { id: 'python', name: 'main.py', type: 'python' },
-    { id: 'html', name: 'index.html', type: 'html' },
-    { id: 'css', name: 'styles.css', type: 'css' },
-  ];
-}
 function loadWorkspaceFiles() {
   try {
     const saved = JSON.parse(localStorage.getItem(WORKSPACE_FILES_KEY) || 'null');
-    if (!Array.isArray(saved)) return defaultWorkspaceFiles();
-
-    const seenIds = new Set();
-    const seenNames = new Set();
-    const valid = [];
-    for (const file of saved) {
-      if (!file || typeof file.id !== 'string' || typeof file.name !== 'string') continue;
-      const id = file.id.trim();
-      const name = file.name.trim();
-      const extension = fileExtension(name);
-      const expectedType = FILE_TYPES[extension]?.type;
-      const normalizedName = name.toLocaleLowerCase();
-      if (!/^[a-zA-Z0-9_-]{1,100}$/.test(id) ||
-          !/^[\\w.-]+$/.test(name) || name.startsWith('.') ||
-          !expectedType || file.type !== expectedType ||
-          seenIds.has(id) || seenNames.has(normalizedName)) continue;
-      seenIds.add(id);
-      seenNames.add(normalizedName);
-      valid.push({ id, name, type: expectedType });
-      if (valid.length >= 200) break;
-    }
-    return valid.length ? valid : defaultWorkspaceFiles();
-  } catch { return defaultWorkspaceFiles(); }
+    return normalizeWorkspaceFiles(saved);
+  } catch {
+    return normalizeWorkspaceFiles(null);
+  }
 }
 function loadOpenFiles() {
-  const fallback = ['javascript', 'python', 'html', 'css']
-    .filter((id) => state.files.some((file) => file.id === id));
   try {
     const saved = JSON.parse(localStorage.getItem(WORKSPACE_OPEN_KEY) || 'null');
-    if (Array.isArray(saved)) {
-      const valid = [...new Set(saved)].filter((id) =>
-        typeof id === 'string' && state.files.some((file) => file.id === id)
-      );
-      return valid.length ? valid : fallback;
-    }
-  } catch {}
-  return fallback;
+    return normalizeOpenFileIds(saved, state.files);
+  } catch {
+    return normalizeOpenFileIds(null, state.files);
+  }
 }
 function saveWorkspaceFiles() {
   try {
@@ -209,15 +177,13 @@ const state = {
 state.vscodeOpenFiles = loadOpenFiles();
 try {
   const savedActive = localStorage.getItem(WORKSPACE_ACTIVE_KEY);
-  const activeExists = savedActive && state.files.some((file) => file.id === savedActive);
-  state.activeVscodeFileId = activeExists && state.vscodeOpenFiles.includes(savedActive)
-    ? savedActive
-    : (state.vscodeOpenFiles[0] || state.files[0]?.id || 'javascript');
-  if (!state.vscodeOpenFiles.includes(state.activeVscodeFileId)) {
-    state.vscodeOpenFiles.push(state.activeVscodeFileId);
-  }
+  const resolved = resolveActiveWorkspaceFile(savedActive, state.vscodeOpenFiles, state.files);
+  state.activeVscodeFileId = resolved.activeId;
+  state.vscodeOpenFiles = resolved.openIds;
 } catch {
-  state.activeVscodeFileId = state.vscodeOpenFiles[0] || state.files[0]?.id || 'javascript';
+  const resolved = resolveActiveWorkspaceFile(null, state.vscodeOpenFiles, state.files);
+  state.activeVscodeFileId = resolved.activeId;
+  state.vscodeOpenFiles = resolved.openIds;
 }
 
 function activeBufferKey() {
