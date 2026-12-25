@@ -186,6 +186,15 @@ const state = {
   vscodeOpenFiles: [],
   activeVscodeFileId: 'javascript',
 };
+state.vscodeOpenFiles = loadOpenFiles();
+try {
+  const savedActive = localStorage.getItem(WORKSPACE_ACTIVE_KEY);
+  if (savedActive && state.files.some((file) => file.id === savedActive)) {
+    state.activeVscodeFileId = savedActive;
+  } else {
+    state.activeVscodeFileId = state.language === 'html' ? state.webTab : state.language;
+  }
+} catch {}
 
 function activeBufferKey() {
   if (state.vscodeTabs) return state.activeVscodeFileId;
@@ -1065,12 +1074,17 @@ function renderResetSlot() {
 function toggleVscodeTabs() {
   state.vscodeTabs = !state.vscodeTabs;
   if (state.vscodeTabs) {
-    const active = state.files.find((file) => file.id === state.activeVscodeFileId) || state.files[0];
+    const currentType = state.language === 'html' ? state.webTab : state.language;
+    const active = state.files.find((file) => file.id === state.activeVscodeFileId) ||
+      state.files.find((file) => file.type === currentType) || state.files[0];
     if (active) {
       if (!state.vscodeOpenFiles.length) state.vscodeOpenFiles = [active.id];
       if (!state.vscodeOpenFiles.includes(active.id)) state.vscodeOpenFiles.push(active.id);
       activateWorkspaceFile(active.id);
     }
+  } else {
+    const legacyKey = state.language === 'html' ? state.webTab : state.language;
+    editor.setLanguage(legacyKey);
   }
   updateLanguageUI();
 }
@@ -1082,13 +1096,17 @@ function activateWorkspaceFile(fileId) {
   clearTimeout(previewTimer);
   cancelReset();
   state.activeVscodeFileId = file.id;
-  state.language = file.type;
+  state.language = file.type === 'css' ? 'html' : file.type;
   if (file.type === 'html' || file.type === 'css') state.webTab = file.type;
   editor.setLanguage(file.id, file.type);
   if (file.type === 'python' && state.pyStatus.state === 'idle') runner.preloadPython();
   state.execStatus = { state: 'idle', label: 'Ready', durationMs: null };
   saveWorkspaceFiles();
   updateLanguageUI();
+}
+
+function handleVscodeFileSwitch(fileId) {
+  activateWorkspaceFile(fileId);
 }
 
 function closeVscodeFile(fileId) {
@@ -1120,7 +1138,7 @@ function createWorkspaceFile() {
   try { localStorage.setItem(WORKSPACE_CODE_PREFIX + id, ''); } catch {}
   editor.setLanguage(id, info.type);
   state.activeVscodeFileId = id;
-  state.language = info.type;
+  state.language = info.type === 'css' ? 'html' : info.type;
   if (info.type === 'html' || info.type === 'css') state.webTab = info.type;
   saveWorkspaceFiles();
   updateLanguageUI();
