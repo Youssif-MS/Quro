@@ -279,7 +279,7 @@ appRoot.innerHTML = `
           <span class="run-shortcut-hint" id="btn-run-hint">${runShortcutLabel}</span>
         </button>
 
-        <button type="button" id="btn-vscode-tabs" class="icon-btn" aria-label="Toggle VS Code-style tabs" title="Act like VS Code" aria-pressed="false">${icons.terminal(16)}</button>
+        <button type="button" id="btn-vscode-tabs" class="icon-btn" aria-label="Toggle VS Code-style tabs" title="Act like VS Code" aria-pressed="false">${icons.vscode(18)}</button>
 
         <button
           type="button"
@@ -1381,8 +1381,14 @@ els.vscodeTabs.parentElement.addEventListener('click', (event) => {
     else openExistingWorkspaceFile();
     return;
   }
-  if (event.target.closest('#btn-add-file')) {
+  const addButton = event.target.closest('#btn-add-file');
+  if (addButton) {
     const menu = document.getElementById('vscode-file-menu');
+    const paneLeft = els.vscodeTabs.parentElement;
+    const buttonRect = addButton.getBoundingClientRect();
+    const parentRect = paneLeft.getBoundingClientRect();
+    menu.style.left = `${Math.max(0, buttonRect.left - parentRect.left)}px`;
+    menu.style.right = 'auto';
     menu.hidden = !menu.hidden;
     return;
   }
