@@ -1453,3 +1453,29 @@ body.is-resizing-vertical .preview-frame {
 .pane-bar.is-vscode-mode .save-indicator,
 .pane-bar.is-vscode-mode .meta-sep,
 .pane-bar.is-vscode-mode .cursor-pos { display: none; }
+
+
+/* PWA install action */
+.install-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--accent-subtle);
+  color: var(--text-primary);
+  font: 600 12px var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.install-btn:hover { background: var(--bg-active); border-color: var(--accent); }
+.install-btn[hidden] { display: none !important; }
+@media (max-width: 820px) {
+  .install-btn { width: 36px; height: 36px; padding: 0; }
+  .install-btn span { display: none; }
+}
