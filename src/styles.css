@@ -1382,3 +1382,18 @@ body.is-resizing .preview-frame,
 body.is-resizing-vertical .preview-frame {
   pointer-events: none;
 }
+
+
+/* Optional VS Code-style file tabs (off by default) */
+.vscode-tabs { display:inline-flex; align-items:stretch; align-self:stretch; gap:1px; min-width:0; overflow-x:auto; scrollbar-width:none; border-left:1px solid var(--border); }
+.vscode-tabs::-webkit-scrollbar { display:none; }
+.vscode-tabs[hidden] { display:none !important; }
+.vscode-tab { position:relative; display:inline-flex; align-items:center; flex:0 0 auto; height:100%; padding:0 12px; border:0; border-right:1px solid var(--border-subtle); border-radius:0; background:transparent; color:var(--text-muted); font:500 12px var(--font-mono); cursor:pointer; white-space:nowrap; }
+.vscode-tab:hover { background:var(--bg-hover); color:var(--text-primary); }
+.vscode-tab.is-active { color:var(--text-primary); background:var(--bg-canvas); box-shadow:inset 0 2px 0 var(--accent); }
+.lang-switch.is-vscode-mode { display:none; }
+#btn-vscode-tabs.is-active { color:var(--accent); background:var(--accent-subtle); border-color:var(--accent); }
+
+/* Fixed interface labels are not selectable; code and console output remain selectable. */
+.app-shell { user-select:none; }
+.app-shell .cm-editor, .app-shell .cm-editor *, .app-shell .console-body, .app-shell .console-body * { user-select:text; }
