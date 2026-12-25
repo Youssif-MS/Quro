@@ -1624,14 +1624,9 @@ function isAppInstalled() {
 }
 
 if (installButton) {
-  if (isAppInstalled()) {
-    installButton.hidden = true;
-  } else if (isIOSDevice) {
-    installButton.hidden = false;
-    installButton.addEventListener('click', () => {
-      showToast('To install: tap Share, then “Add to Home Screen”.');
-    });
-  }
+  // Keep the install action available in browsers that do not support
+  // beforeinstallprompt (for example Firefox and some mobile browsers).
+  installButton.hidden = isAppInstalled();
 
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
@@ -1645,15 +1640,24 @@ if (installButton) {
     showToast('Quro installed successfully');
   });
 
-  if (!isIOSDevice) {
-    installButton.addEventListener('click', async () => {
-      if (!deferredInstallPrompt) return;
+  installButton.addEventListener('click', async () => {
+    if (deferredInstallPrompt) {
       deferredInstallPrompt.prompt();
-      await deferredInstallPrompt.userChoice;
+      const choice = await deferredInstallPrompt.userChoice;
       deferredInstallPrompt = null;
-      installButton.hidden = true;
-    });
-  }
+      if (choice?.outcome === 'accepted') {
+        installButton.hidden = true;
+      }
+      return;
+    }
+
+    if (isIOSDevice) {
+      showToast('To install Quro: tap Share, then “Add to Home Screen”.');
+      return;
+    }
+
+    showToast('To install Quro, open your browser menu and choose “Install app” or “Add to Home Screen”, if available.');
+  });
 }
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
