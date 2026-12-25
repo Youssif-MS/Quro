@@ -31,7 +31,7 @@ export function normalizeWorkspaceFiles(saved) {
     const normalizedName = name.toLocaleLowerCase();
 
     if (!/^[a-zA-Z0-9_-]{1,100}$/.test(id) ||
-        !/^[\\w.-]+$/.test(name) || name.startsWith('.') ||
+        !/^[\w.-]+$/.test(name) || name.startsWith('.') ||
         !expectedType || file.type !== expectedType ||
         seenIds.has(id) || seenNames.has(normalizedName)) continue;
 
